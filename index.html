@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Birthday Surprise</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<!-- Sarabun font (used ONLY on final page) -->
+<link href="https://fonts.googleapis.com/css2?family=TH+Sarabun+New:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box; font-family:sans-serif;}
+body{
+  margin:0; min-height:100vh;
+  background:linear-gradient(135deg,#ffd1dc,#fff);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+body::before{
+  content:""; position:fixed; inset:0;
+  background:
+    radial-gradient(circle at 20% 30%,rgba(255,182,193,.35),transparent 40%),
+    radial-gradient(circle at 80% 70%,rgba(231,84,128,.25),transparent 45%);
+  animation:bgMove 10s ease-in-out infinite alternate;
+}
+@keyframes bgMove{from{transform:translateY(0)}to{transform:translateY(-20px)}}
+
+.screen{
+  position:relative; display:none;
+  background:white; width:90%; max-width:380px;
+  padding:32px 22px; border-radius:28px;
+  box-shadow:0 25px 50px rgba(231,84,128,.3);
+  text-align:center;
+  animation:fadeUp .7s ease;
+}
+.screen.active{display:block}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(30px) scale(.95)}
+  to{opacity:1;transform:none}
+}
+
+h1,h2{color:#e75480;margin-bottom:12px;}
+p{color:#b84b6a;line-height:1.6;}
+.screen > *{animation:float 3.5s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+.btn{
+  margin-top:24px;padding:14px 30px;border:none;border-radius:999px;
+  background:#e75480;color:white;font-size:16px;font-weight:700;
+  cursor:pointer;
+  box-shadow:0 12px 30px rgba(231,84,128,.5);
+  animation:btnPop .9s ease;
+}
+.btn:active{transform:scale(.94)}
+@keyframes btnPop{
+  0%{opacity:0;transform:scale(.6)}
+  60%{transform:scale(1.12)}
+  100%{opacity:1;transform:scale(1)}
+}
+
+/* game */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px;}
+.card{
+  height:62px;background:#ffd1dc;border-radius:16px;
+  font-size:28px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:.4s;
+  animation:cardFloat 2.5s ease-in-out infinite;
+}
+@keyframes cardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.card.open{background:#e75480;color:white;transform:scale(1.1)}
+.card.match{
+  background:#ff9dbb;color:white;
+  box-shadow:0 0 20px rgba(231,84,128,.6);
+  animation:matchEffect .5s;
+}
+@keyframes matchEffect{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+/* keypad */
+.display{font-size:26px;letter-spacing:6px;margin:18px 0;color:#e75480;}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.keypad button{
+  padding:14px;border:none;border-radius:14px;
+  background:#ffd1dc;font-size:18px;cursor:pointer;
+}
+.keypad button:active{transform:scale(.88)}
+
+/* candles */
+.candles{display:flex;justify-content:center;gap:14px;margin-top:14px;}
+.flame{
+  width:18px;height:30px;background:orange;border-radius:50%;
+  animation:flicker .4s infinite alternate;cursor:pointer;
+}
+.off{background:#ccc;animation:none}
+@keyframes flicker{from{transform:scale(1)}to{transform:scale(1.2)}}
+
+/* fireworks */
+.fireworks{
+  position:absolute;width:100%;height:100%;
+  top:0;left:0;pointer-events:none;
+}
+.particle{
+  position:absolute;width:6px;height:6px;
+  background:#e75480;border-radius:50%;
+  animation:particleAnim 1s ease-out forwards;
+}
+@keyframes particleAnim{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--x), var(--y)) scale(2)}
+}
+
+span.letter{
+  display:inline-block;
+  opacity:0;
+  transform:scale(.8);
+  transition:opacity .15s ease, transform .15s ease;
+}
+
+/* text */
+#finalText,#wishText{
+  white-space:pre-wrap;
+  line-height:1.6;
+  letter-spacing:.3px;
+  font-size:16px;
+  text-align:center;
+}
+
+/* FINAL PAGE ONLY */
+#s6,
+#s6 h2{
+  font-family:'TH Sarabun New',sans-serif;
+}
+#s6 h2{font-size:28px}
+</style>
+</head>
+<body>
+
+<!-- s1 -->
+<div class="screen active" id="s1">
+  <h2 id="w1"></h2>
+  <p id="w2"></p>
+  <p id="w3"></p>
+  <button class="btn" id="startBtn" style="display:none">Start Game</button>
+</div>
+
+<!-- s2 -->
+<div class="screen" id="s2">
+  <h2>Let's play a little Game</h2>
+  <p><b>before your surprise</b></p>
+  <p style="color:#e75480;font-weight:700">matching cards!</p>
+  <div class="grid" id="grid"></div>
+  <h2 id="winText" style="display:none;margin-top:18px">good!</h2>
+  <button class="btn" id="nextFromGame" style="display:none">Next</button>
+</div>
+
+<!-- s3 -->
+<div class="screen" id="s3">
+  <h2>Enter the birthday</h2>
+  <div class="display" id="code">____</div>
+  <div class="keypad">
+    <button onclick="press(1)">1</button><button onclick="press(2)">2</button><button onclick="press(3)">3</button>
+    <button onclick="press(4)">4</button><button onclick="press(5)">5</button><button onclick="press(6)">6</button>
+    <button onclick="press(7)">7</button><button onclick="press(8)">8</button><button onclick="press(9)">9</button>
+    <button onclick="back()">←</button><button onclick="press(0)">0</button><button onclick="clearAll()">C</button>
+  </div>
+</div>
+
+<!-- s4 -->
+<div class="screen" id="s4">
+  <h2>Do you love me?</h2>
+  <button class="btn" id="yesBtn">YES</button>  
+  <button class="btn" id="noBtn">NO</button>
+  <h2 id="loveText" style="display:none;margin-top:18px">  ♡ </h2>
+  <button class="btn" id="nextLove" style="display:none">Next</button>
+</div>
+
+<!-- s5 -->
+<div class="screen" id="s5">
+  <h2>Make a wish</h2>
+  <div style="font-size:72px">🎂</div>
+  <div class="candles" id="candles"></div>
+  <p id="wishText" style="display:none;margin-top:14px"></p>
+  <button class="btn" id="nextWish" style="display:none">Next</button>
+  <div class="fireworks" id="fireworks"></div>
+</div>
+
+<!-- s6 FINAL -->
+<div class="screen" id="s6">
+  <h2>Birthday 17/12 🎂</h2>
+  <h2 id="finalText"></h2>
+  <div class="fireworks" id="finalFireworks"></div>
+</div>
+
+<script>
+function go(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s'+n).classList.add('active');
+}
+
+/* welcome */
+const welcomeTexts=[
+ "Whose birthday is it today?",
+ "I made this just for you ♡ ",
+ "Play a little game to unlock your surprise !"
+];
+let wi=0;
+function showWelcome(){
+  if(wi<welcomeTexts.length){
+    const el=document.getElementById('w'+(wi+1));
+    el.innerText=welcomeTexts[wi];
+    el.style.opacity=0;
+    let op=0;
+    const fade=setInterval(()=>{
+      op+=.05; el.style.opacity=op;
+      if(op>=1)clearInterval(fade);
+    },50);
+    wi++;
+    setTimeout(showWelcome,1400);
+  }else startBtn.style.display='inline-block';
+}
+showWelcome();
+startBtn.onclick=()=>go(2);
+
+/* matching game */
+const icons=["💗","💗","🎀","🎀","✨","✨","🌸","🌸","🍰","🍰","💌","💌"];
+icons.sort(()=>Math.random()-.5);
+let first=null,lock=false,matched=0;
+icons.forEach(i=>{
+  const c=document.createElement('div');
+  c.className='card';
+  c.onclick=()=>{
+    if(lock||c.classList.contains('open'))return;
+    c.textContent=i; c.classList.add('open');
+    if(!first) first=c;
+    else{
+      lock=true;
+      if(first.textContent===c.textContent){
+        first.classList.add('match'); c.classList.add('match');
+        matched+=2;
+        if(matched===12){
+          setTimeout(()=>{
+            winText.style.display='block';
+            nextFromGame.style.display='inline-block';
+          },300);
+        }
+        first=null; lock=false;
+      }else{
+        setTimeout(()=>{
+          first.textContent=''; c.textContent='';
+          first.classList.remove('open'); c.classList.remove('open');
+          first=null; lock=false;
+        },700);
+      }
+    }
+  }
+  grid.appendChild(c);
+});
+nextFromGame.onclick=()=>go(3);
+
+/* passcode */
+let input='';
+const correct='1712';
+function update(){code.innerText=input.padEnd(4,'_')}
+function press(n){
+  if(input.length<4){input+=n;update()}
+  if(input.length===4){
+    if(input===correct) setTimeout(()=>go(4),500);
+    else{input='';update()}
+  }
+}
+function back(){input=input.slice(0,-1);update()}
+function clearAll(){input='';update()}
+
+/* love */
+noBtn.onclick=()=>{
+  noBtn.style.transform=`translate(${Math.random()*100-50}px,${Math.random()*100-50}px)`
+}
+yesBtn.onclick=()=>{
+  loveText.style.display='block';
+  nextLove.style.display='inline-block';
+}
+nextLove.onclick=()=>go(5);
+
+/* candles */
+let out=0;
+for(let i=0;i<4;i++){
+  const f=document.createElement('div');
+  f.className='flame';
+  f.onclick=()=>{
+    if(!f.classList.contains('off')){
+      f.classList.add('off'); out++;
+      if(out===4){
+        fireworksBurst(fireworks);
+        typeText(wishText,"We'll give you all the best wishes!",()=>{
+          nextWish.style.display='inline-block';
+        });
+      }
+    }
+  }
+  candles.appendChild(f);
+}
+nextWish.onclick=()=>{
+  go(6);
+  fireworksBurst(finalFireworks);
+  showFinal();
+};
+
+/* fireworks + typing */
+function fireworksBurst(box){
+  for(let j=0;j<35;j++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.left='50%'; p.style.top='50%';
+    p.style.setProperty('--x',(Math.random()*240-120)+'px');
+    p.style.setProperty('--y',(Math.random()*200-160)+'px');
+    box.appendChild(p);
+    setTimeout(()=>p.remove(),1000);
+  }
+}
+function typeText(el,text,cb){
+  el.innerHTML=''; el.style.display='block';
+  let i=0;
+  const it=setInterval(()=>{
+    const s=document.createElement('span');
+    s.className='letter';
+    s.innerText=text[i++];
+    el.appendChild(s);
+    requestAnimationFrame(()=>{
+      s.style.opacity=1;
+      s.style.transform='scale(1)';
+    });
+    if(i>=text.length){clearInterval(it);cb&&cb()}
+  },28);
+}
+
+/* final */
+const finalMsg=`Happy Birthday! 🎉
+Wishing you an amazing year ahead—may it be easier than last year.
+Make sure to rest well, love yourself even more, and stay healthy.
+I hope you stick around for a long time, I’m so proud of you! 💜
+Suk sun wan kerd love youu naa ♡`;
+function showFinal(){
+  typeText(finalText,finalMsg);
+}
+</script>
+</body>
+</html>
